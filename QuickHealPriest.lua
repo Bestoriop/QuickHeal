@@ -116,7 +116,7 @@ function QuickHeal_Priest_FindHealSpellToUse(target, healType, multiplier, force
         healneed, Health, HDB = QuickHeal_GetTargetHealth(nil, maxhealth, healDeficit, multiplier, hdb)
         incombat = UnitAffectingCombat('player') or incombat
     end
-    if healneed <= 0 then return nil, 0 end
+    if healneed <= 0 and not (QHV.PrecastAggro and target and QuickHeal_UnitHasAggro(target)) then return nil, 0 end
 
     local mods     = GetPriestModifiers()
     local ManaLeft = QH_GetUnitMana('player')
