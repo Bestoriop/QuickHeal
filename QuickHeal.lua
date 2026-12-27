@@ -985,6 +985,11 @@ local function UnitIsInHealRange(unit, maxRange)
     return true
 end
 
+function QH_CanReach(unit)
+    if has_superwow then return UnitIsInHealRange(unit, 40) end
+    return SpellCanTargetUnit(unit)
+end
+
 function QuickHeal_UnitHasAggro(unit)
     if not unit or not UnitExists(unit) or not UnitIsFriend(unit, "player") then
         QuickHeal_debug("QuickHeal_UnitHasAggro: Unit doesn't exist or isn't friendly")
@@ -2898,7 +2903,7 @@ local function FindWhoToHeal(Restrict, extParam)
         end
         if not RestrictSubgroup or RestrictParty or not InRaid() or (SubGroup and not QHV["FilterRaidGroup" .. SubGroup]) then
             if not IsBlacklisted(UnitFullName(unit)) then
-                if has_superwow or SpellCanTargetUnit(unit) then
+                if QH_CanReach(unit) then
                     QuickHeal_debug(string.format("%s (%s) : %d/%d", UnitFullName(unit), unit, QH_GetUnitHealth(unit),
                         QH_GetUnitMaxHealth(unit)));
 
@@ -2964,7 +2969,7 @@ local function FindWhoToHeal(Restrict, extParam)
             end
             if not RestrictSubgroup or RestrictParty or not InRaid() or (SubGroup and not QHV["FilterRaidGroup" .. SubGroup]) then
                 if not IsBlacklisted(UnitFullName(unit)) then
-                    if has_superwow or SpellCanTargetUnit(unit) then
+                    if QH_CanReach(unit) then
                         QuickHeal_debug(string.format("%s (%s) : %d/%d", UnitFullName(unit), unit, QH_GetUnitHealth(unit),
                             QH_GetUnitMaxHealth(unit)));
                         local Health = QH_GetUnitHealth(unit) / QH_GetUnitMaxHealth(unit);
@@ -3004,7 +3009,7 @@ local function FindWhoToHeal(Restrict, extParam)
                     if QuickHeal_UnitHasAggro(unit) then
                         QuickHeal_debug("    -> Has aggro!");
 
-                        if has_superwow or SpellCanTargetUnit(unit) then
+                        if QH_CanReach(unit) then
                             QuickHeal_debug("    -> Can target, selecting for precast");
 
                             -- Found an aggro target, select based on preference
@@ -3203,7 +3208,7 @@ local function FindWhoToHOT(Restrict, extParam, noHpCheck)
         end
         if not RestrictSubgroup or RestrictParty or not InRaid() or (SubGroup and not QHV["FilterRaidGroup" .. SubGroup]) then
             if not IsBlacklisted(UnitFullName(unit)) then
-                if has_superwow or SpellCanTargetUnit(unit) then
+                if QH_CanReach(unit) then
                     QuickHeal_debug(string.format("%s (%s) : %d/%d", UnitFullName(unit), unit, QH_GetUnitHealth(unit),
                         QH_GetUnitMaxHealth(unit)));
  
@@ -3314,7 +3319,7 @@ local function FindWhoToHOT(Restrict, extParam, noHpCheck)
                     if QuickHeal_UnitHasAggro(unit) then
                         QuickHeal_debug("  Aggro found on: " .. UnitFullName(unit));
  
-                        if has_superwow or SpellCanTargetUnit(unit) then
+                        if QH_CanReach(unit) then
                             local _, PlayerClass = UnitClass('player');
                             PlayerClass = string.lower(PlayerClass);
                             local canApplyHoT = true;
@@ -3374,7 +3379,7 @@ local function FindWhoToHOT(Restrict, extParam, noHpCheck)
             end
             if not RestrictSubgroup or RestrictParty or not InRaid() or (SubGroup and not QHV["FilterRaidGroup" .. SubGroup]) then
                 if not IsBlacklisted(UnitFullName(unit)) then
-                    if has_superwow or SpellCanTargetUnit(unit) then
+                    if QH_CanReach(unit) then
                         QuickHeal_debug(string.format("%s (%s) : %d/%d", UnitFullName(unit), unit, QH_GetUnitHealth(unit),
                             QH_GetUnitMaxHealth(unit)));
                         local Health = QH_GetUnitHealth(unit) / QH_GetUnitMaxHealth(unit);
