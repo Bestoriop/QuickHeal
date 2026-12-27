@@ -228,7 +228,7 @@ function QuickHeal_Shaman_FindHealSpellToUse(target, healType, multiplier, force
 
     debug("Target debuff healing modifier", HDB)
     healneed = healneed / HDB
-    if healneed <= 0 then return nil, 0 end
+    if healneed <= 0 and not (QHV.PrecastAggro and target and QuickHeal_UnitHasAggro(target)) then return nil, 0 end
 
     -- ===== SETUP =====
     local mods     = GetShamanModifiers()
