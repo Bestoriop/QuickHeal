@@ -848,11 +848,11 @@
                         this:SetValueStep(1);
                     </OnLoad>
                     <OnValueChanged>
-                        QuickHealVariables["MaxOverhealPercent"] = this:GetValue();
+                        QuickHealVariables["OverhealCancelThreshold"] = this:GetValue();
                         QuickHealConfig_TextMaxOverhealPercent:SetText("Overheal Cancel Threshold: " .. this:GetValue() .. "%");
                     </OnValueChanged>
                     <OnShow>
-                        this:SetValue(QuickHealVariables["MaxOverhealPercent"] or 50);
+                        this:SetValue(QuickHealVariables["OverhealCancelThreshold"] or 50);
                         if not QuickHealVariables.StopcastEnabled then
                             this:Hide();
                         end
