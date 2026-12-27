@@ -2758,6 +2758,7 @@ end
 -- return a unit before the regular CastCheckSpell, so that ExecuteHeal/StartMonitor are
 -- never reached for a cast that Nampower would reject.
 local function QH_CheckHealSpellReady()
+    if has_superwow then return true end
     local OldPlaySound = PlaySound;
     PlaySound = function()
     end
@@ -2878,22 +2879,22 @@ local function FindWhoToHeal(Restrict, extParam)
     PlaySound = function()
     end
     local TargetWasCleared = false;
-    if UnitIsHealable('target') then
-        TargetWasCleared = true;
-        ClearTarget();
-    end
-
-    -- Cast the checkspell
-    CastCheckSpell();
-    if not SpellIsTargeting() then
-        SpellStopCasting(); -- flush any spell Nampower queued instead of targeting mode
-        -- Reacquire target if it was cleared
-        if TargetWasCleared then
-            TargetLastTarget();
+    if not has_superwow then
+        if UnitIsHealable('target') then
+            TargetWasCleared = true;
+            ClearTarget();
         end
-        -- Reinsert the PlaySound
-        PlaySound = OldPlaySound;
-        return false;
+
+        -- Cast the checkspell
+        CastCheckSpell();
+        if not SpellIsTargeting() then
+            SpellStopCasting();
+            if TargetWasCleared then
+                TargetLastTarget();
+            end
+            PlaySound = OldPlaySound;
+            return false;
+        end
     end
 
     -- Examine Healable Players
@@ -3057,11 +3058,11 @@ local function FindWhoToHeal(Restrict, extParam)
 
     -- Examine External Target (only if still no target found)
     if not healingTarget and AllPlayersAreFull and (AllPetsAreFull or QHV.PetPriority == 0) then
-        if not QuickHeal_UnitHasHealthInfo('target') and UnitIsHealable('target', true) then
+        if UnitIsHealable('target', true) and not IsBlacklisted(UnitFullName('target')) then
             QuickHeal_debug(string.format("%s (%s) : %d/%d", UnitFullName('target'), 'target', QH_GetUnitHealth('target'),
                 QH_GetUnitMaxHealth('target')));
             local Health;
-            Health = QH_GetUnitHealth('target') / 100;
+            Health = QH_GetUnitHealth('target') / QH_GetUnitMaxHealth('target');
             if Health < QHV.RatioFull or QHV.TestMode then
                 return 'target';
             end
@@ -3412,11 +3413,11 @@ local function FindWhoToHOT(Restrict, extParam, noHpCheck)
  
     -- Examine External Target
     if AllPlayersAreFull and (AllPetsAreFull or QHV.PetPriority == 0) then
-        if not QuickHeal_UnitHasHealthInfo('target') and UnitIsHealable('target', true) then
+        if UnitIsHealable('target', true) and not IsBlacklisted(UnitFullName('target')) then
             QuickHeal_debug(string.format("%s (%s) : %d/%d", UnitFullName('target'), 'target', QH_GetUnitHealth('target'),
                 QH_GetUnitMaxHealth('target')));
             local Health;
-            Health = QH_GetUnitHealth('target') / 100;
+            Health = QH_GetUnitHealth('target') / QH_GetUnitMaxHealth('target');
             if Health < QHV.RatioFull or QHV.TestMode then
                 return 'target';
             end
