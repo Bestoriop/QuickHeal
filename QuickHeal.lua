@@ -1561,7 +1561,7 @@ function QuickHeal_HealingBar_OnUpdate(elapsed)
 end
 
 -- Update the Overheal status labels
-UpdateQuickHealOverhealStatus = function(multiplier)
+UpdateQuickHealOverhealStatus = function(noCancel)
     local textframe = getglobal("QuickHealOverhealStatus_Text");
     local healthpercentagepost, healthpercentage, healneed, overheal, waste;
 
@@ -1605,7 +1605,7 @@ UpdateQuickHealOverhealStatus = function(multiplier)
     end
 
     -- Cancel heal if overheal exceeds threshold
-    if QHV.StopcastEnabled and QHV.OverhealCancelThreshold and QHV.OverhealCancelThreshold > 0 and waste >= QHV.OverhealCancelThreshold then
+    if not noCancel and QHV.StopcastEnabled and QHV.OverhealCancelThreshold and QHV.OverhealCancelThreshold > 0 and waste >= QHV.OverhealCancelThreshold then
         SpellStopCasting()
         StopMonitor("Overheal threshold exceeded (" .. floor(waste) .. "%)")
         return
@@ -1667,7 +1667,7 @@ function StartMonitor(Target, multiplier)
     QuickHealConfig:RegisterEvent("SPELLCAST_STOP");        -- For detecting spellcast stop
     QuickHealConfig:RegisterEvent("SPELLCAST_FAILED");      -- For detecting spellcast stop
     QuickHealConfig:RegisterEvent("SPELLCAST_INTERRUPTED"); -- For detecting spellcast stop
-    UpdateQuickHealOverhealStatus();
+    UpdateQuickHealOverhealStatus(true);
     if QHV.OverhealMessageCastingBar then
         QuickHealOverhealStatus:Show()
     end
@@ -1781,7 +1781,7 @@ function QuickHeal_OnEvent()
             local ok, targetGuid = pcall(GetUnitField, HealingTarget, "guid")
             if ok and targetGuid and arg1 == targetGuid then
                 UpdateQuickHealOverhealStatus()
-                if QHV.StopcastEnabled then
+                if QHV.StopcastEnabled and HealingTarget then
                     if UnitIsDeadOrGhost(HealingTarget) then
                         SpellStopCasting()
                         StopMonitor("Target died")
