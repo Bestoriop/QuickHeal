@@ -338,6 +338,83 @@ function QuickHealSpellID(healneed)
 end
 
 -- ============================================================
+-- PRAYER OF HEALING
+-- ============================================================
+local PoH_Mana = { 410, 560, 770, 1030, 1070 } -- rangs 1 a 5
+
+local function FindPoHTarget()
+    local total, best, bestDeficit = {}, {}, {}
+
+    local function check(unit, group)
+        if not (UnitExists(unit) and UnitIsFriend('player', unit) and UnitIsConnected(unit)
+                and not UnitIsDeadOrGhost(unit) and UnitIsVisible(unit)) then
+            return
+        end
+        -- Portee / ligne de vue (SuperWoW uniquement)
+        if SetAutoloot and not UnitIsUnit(unit, 'player') and not QH_CanReach(unit) then return end
+
+        local deficit = QH_GetUnitMaxHealth(unit) - QH_GetUnitHealth(unit)
+        if deficit > 0 then
+            total[group] = (total[group] or 0) + deficit
+            if deficit > (bestDeficit[group] or 0) then
+                best[group] = unit
+                bestDeficit[group] = deficit
+            end
+        end
+    end
+
+    if GetNumRaidMembers() > 0 then
+        for i = 1, GetNumRaidMembers() do
+            local _, _, subgroup = GetRaidRosterInfo(i)
+            if subgroup then check("raid" .. i, subgroup) end
+        end
+    else
+        check("player", 1)
+        for i = 1, GetNumPartyMembers() do
+            check("party" .. i, 1)
+        end
+    end
+
+    local target, highest = nil, 0
+    for group, deficit in pairs(total) do
+        if deficit > highest then
+            highest = deficit
+            target = best[group]
+        end
+    end
+    return target
+end
+
+-- Rang le plus eleve que le mana permet
+local function FindPoHSpell()
+    local ids = QuickHeal_GetSpellIDs(QUICKHEAL_SPELL_PRAYER_OF_HEALING)
+    local _, mana = CheckPriestBuffs(nil, UnitAffectingCombat('player'), QH_GetUnitMana('player'), 0)
+    for r = table.getn(PoH_Mana), 1, -1 do
+        if ids[r] and mana >= PoH_Mana[r] then return ids[r] end
+    end
+    return nil
+end
+
+function QuickHeal_Priest_PrayerOfHealing()
+    local target = FindPoHTarget()
+    if not target then
+        writeLine("QuickHeal: No group needs healing", 1, 1, 0)
+        return
+    end
+
+    local spellID = FindPoHSpell()
+    if not spellID then
+        writeLine("QuickHeal: Prayer of Healing not available (not learned or not enough mana)", 1, 0, 0)
+        return
+    end
+
+    -- Pas de stopcast sur un soin de groupe
+    QH_NextNoStopcast = true
+    QuickHeal(target, spellID)
+    QH_NextNoStopcast = nil
+end
+
+-- ============================================================
 -- COMMAND HANDLER
 -- ============================================================
 function QuickHeal_Command_Priest(msg)
@@ -368,6 +445,7 @@ function QuickHeal_Command_Priest(msg)
 
     -- ======= 2 tokens =======
     if a1 and a2 then
+        if a1 == "poh" and a2 == "max" then QuickHeal_Priest_PrayerOfHealing(); return end        
         -- Debug
         if a1 == "debug" then
             if a2 == "on"  then QHV.DebugMode = true;  writeLine("QuickHeal: Debug mode enabled", 0, 1, 0); return end
@@ -411,6 +489,7 @@ function QuickHeal_Command_Priest(msg)
         if a1 == "gh"   then QuickHeal(nil, nil, {healType="gh"},   false); return end
         if a1 == "fh"   then QuickHeal(nil, nil, {healType="fh"},   false); return end
         if a1 == "hot"  then QuickHOT(); return end
+        if a1 == "poh"  then QuickHeal_Priest_PrayerOfHealing(); return end        
         if isValidTarget(a1) then QuickHeal(a1); return end
     end
 
