@@ -1534,7 +1534,7 @@ function QuickHeal_HealingBar_OnUpdate(elapsed)
     end
 
     -- Check stopcast conditions
-    if QHV.StopcastEnabled then
+	if QHV.StopcastEnabled and not QH_NoStopcast then
         -- Stop if target is dead
         if UnitIsDeadOrGhost(HealingTarget) then
             SpellStopCasting()
@@ -1611,7 +1611,7 @@ UpdateQuickHealOverhealStatus = function(noCancel)
     end
 
     -- Cancel heal if overheal exceeds threshold
-    if not noCancel and QHV.StopcastEnabled and QHV.OverhealCancelThreshold and QHV.OverhealCancelThreshold > 0 and waste >= QHV.OverhealCancelThreshold then
+    if not noCancel and not QH_NoStopcast and QHV.StopcastEnabled and QHV.OverhealCancelThreshold and QHV.OverhealCancelThreshold > 0 and waste >= QHV.OverhealCancelThreshold then
         SpellStopCasting()
         StopMonitor("Overheal threshold exceeded (" .. floor(waste) .. "%)")
         return
@@ -1654,6 +1654,7 @@ end
 function StartMonitor(Target, multiplier)
     MassiveOverhealInProgress = false;
     HealingTarget = Target;
+    QH_NoStopcast = QH_NextNoStopcast;
     MonitorStartTime = GetTime();
 
     if multiplier then
@@ -1753,7 +1754,7 @@ function QuickHeal_OnEvent()
         if UnitIsUnit(HealingTarget, arg1) then
             UpdateQuickHealOverhealStatus()
             -- Check if we should stop casting because heal is no longer needed
-            if QHV.StopcastEnabled and HealingTarget then
+            if QHV.StopcastEnabled and HealingTarget and not QH_NoStopcast then
                 -- Stop if target is dead
                 if UnitIsDeadOrGhost(HealingTarget) then
                     SpellStopCasting()
@@ -1787,7 +1788,7 @@ function QuickHeal_OnEvent()
             local ok, targetGuid = pcall(GetUnitField, HealingTarget, "guid")
             if ok and targetGuid and arg1 == targetGuid then
                 UpdateQuickHealOverhealStatus()
-                if QHV.StopcastEnabled and HealingTarget then
+                if QHV.StopcastEnabled and HealingTarget and not QH_NoStopcast then
                     if UnitIsDeadOrGhost(HealingTarget) then
                         SpellStopCasting()
                         StopMonitor("Target died")
