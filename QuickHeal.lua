@@ -3412,7 +3412,7 @@ local function FindWhoToHOT(Restrict, extParam, noHpCheck)
     PlaySound = OldPlaySound;
  
     -- Examine External Target
-    if AllPlayersAreFull and (AllPetsAreFull or QHV.PetPriority == 0) then
+    if not healingTarget and AllPlayersAreFull and (AllPetsAreFull or QHV.PetPriority == 0) then
         if UnitIsHealable('target', true) and not IsBlacklisted(UnitFullName('target')) then
             QuickHeal_debug(string.format("%s (%s) : %d/%d", UnitFullName('target'), 'target', QH_GetUnitHealth('target'),
                 QH_GetUnitMaxHealth('target')));
