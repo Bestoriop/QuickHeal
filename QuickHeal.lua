@@ -986,6 +986,7 @@ local function UnitIsInHealRange(unit, maxRange)
 end
 
 function QH_CanReach(unit)
+    if not QH_InLineOfSight('player', unit) then return false end
     if has_superwow then return UnitIsInHealRange(unit, 40) end
     return SpellCanTargetUnit(unit)
 end
@@ -1711,7 +1712,7 @@ end
 function NewUIErrorsFrame_OnEvent(...)
     -- Catch only if monitor is running (HealingTarget ~= nil) and if event is UI_ERROR_MESSAGE
     if HealingTarget and event == "UI_ERROR_MESSAGE" and arg1 then
-        if arg1 == ERR_SPELL_OUT_OF_RANGE then
+        if arg1 == ERR_SPELL_OUT_OF_RANGE or arg1 == SPELL_FAILED_OUT_OF_RANGE then
             Message(
                 string.format(SPELL_FAILED_OUT_OF_RANGE .. ". %s blacklisted for 5 sec.", UnitFullName(HealingTarget)),
                 "Blacklist", 5)
