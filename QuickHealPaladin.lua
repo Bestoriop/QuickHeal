@@ -154,7 +154,7 @@ function QuickHeal_Paladin_FindSpellToUse(target, healType, multiplier, forceMax
 
     debug("Target debuff healing modifier", HDB)
     healneed = healneed / HDB
-    if healneed <= 0 then return nil, 0 end
+        if healneed <= 0 and not (QHV.PrecastAggro and target and QuickHeal_UnitHasAggro(target)) then return nil, 0 end
 
     -- Guard: don't heal a full target (unless test mode, no target, or aggro precast)
     if not (Health < RatioFull or QHV.TestMode or not target or
