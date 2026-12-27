@@ -1630,7 +1630,7 @@ UpdateQuickHealOverhealStatus = function(multiplier)
 
     local font = textframe:GetFont();
     if waste > 50 and HealMultiplier == 1.0 then
-        if OverhealMessagePlaySound then
+        if QHV.OverhealMessagePlaySound then
             PlaySoundFile("Sound\\Doodad\\BellTollTribal.wav")
         end
         QuickHealOverhealStatusScreenCenter:AddMessage(txt, 1, 0, 0, 1, 5);
