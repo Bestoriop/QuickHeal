@@ -340,10 +340,18 @@ end
 -- ============================================================
 -- PRAYER OF HEALING
 -- ============================================================
-local PoH_Mana = { 410, 560, 770, 1030, 1070 } -- rangs 1 a 5
+-- Rangs de Prayer of Healing : cout en mana, soin moyen par joueur
+local PoH_Data = {
+    { mana = 410,  heal = 311 },
+    { mana = 560,  heal = 390 },
+    { mana = 770,  heal = 575 },
+    { mana = 1030, heal = 820 },
+    { mana = 1070, heal = 1070 },
+}
 
+-- Retourne la cible et le deficit moyen des blesses du groupe le plus touche
 local function FindPoHTarget()
-    local total, best, bestDeficit = {}, {}, {}
+    local total, count, best, bestDeficit = {}, {}, {}, {}
 
     local function check(unit, group)
         if not (UnitExists(unit) and UnitIsFriend('player', unit) and UnitIsConnected(unit)
@@ -356,6 +364,7 @@ local function FindPoHTarget()
         local deficit = QH_GetUnitMaxHealth(unit) - QH_GetUnitHealth(unit)
         if deficit > 0 then
             total[group] = (total[group] or 0) + deficit
+            count[group] = (count[group] or 0) + 1
             if deficit > (bestDeficit[group] or 0) then
                 best[group] = unit
                 bestDeficit[group] = deficit
@@ -375,38 +384,52 @@ local function FindPoHTarget()
         end
     end
 
-    local target, highest = nil, 0
+    local bestGroup, highest = nil, 0
     for group, deficit in pairs(total) do
         if deficit > highest then
             highest = deficit
-            target = best[group]
+            bestGroup = group
         end
     end
-    return target
+    if not bestGroup then return nil end
+    return best[bestGroup], total[bestGroup] / count[bestGroup]
 end
 
--- Rang le plus eleve que le mana permet
-local function FindPoHSpell()
+-- forceMax : plus haut rang permis par le mana
+-- sinon    : plus petit rang qui couvre le deficit moyen
+local function FindPoHSpell(healneed, forceMax)
     local ids = QuickHeal_GetSpellIDs(QUICKHEAL_SPELL_PRAYER_OF_HEALING)
-    local _, mana = CheckPriestBuffs(nil, UnitAffectingCombat('player'), QH_GetUnitMana('player'), 0)
-    for r = table.getn(PoH_Mana), 1, -1 do
-        if ids[r] and mana >= PoH_Mana[r] then return ids[r] end
+    local mods = GetPriestModifiers()
+    local bonus = 0.25 * (mods.bonus + mods.sgMod)
+
+    -- Un buff "mana gratuit" (Inner Focus) remonte healneed, donc rang max
+    local _, mana, need = CheckPriestBuffs(nil, UnitAffectingCombat('player'), QH_GetUnitMana('player'), healneed)
+
+    local spellID, size = nil, 0
+    for r = 1, table.getn(PoH_Data) do
+        if ids[r] and mana >= PoH_Data[r].mana * mods.ihMod then
+            spellID = ids[r]
+            size = (PoH_Data[r].heal + bonus) * mods.shMod
+            if not forceMax and size >= need then break end
+        end
     end
-    return nil
+    return spellID, size
 end
 
-function QuickHeal_Priest_PrayerOfHealing()
-    local target = FindPoHTarget()
+function QuickHeal_Priest_PrayerOfHealing(forceMax)
+    local target, healneed = FindPoHTarget()
     if not target then
         writeLine("QuickHeal: No group needs healing", 1, 1, 0)
         return
     end
 
-    local spellID = FindPoHSpell()
+    local spellID, size = FindPoHSpell(healneed, forceMax)
     if not spellID then
         writeLine("QuickHeal: Prayer of Healing not available (not learned or not enough mana)", 1, 0, 0)
         return
     end
+
+    QuickHeal_debug(string.format("PoH: deficit moyen %d, soin estime %d", healneed, size))
 
     -- Pas de stopcast sur un soin de groupe
     QH_NextNoStopcast = true
@@ -445,7 +468,7 @@ function QuickHeal_Command_Priest(msg)
 
     -- ======= 2 tokens =======
     if a1 and a2 then
-        if a1 == "poh" and a2 == "max" then QuickHeal_Priest_PrayerOfHealing(); return end        
+        if a1 == "poh" and a2 == "max" then QuickHeal_Priest_PrayerOfHealing(true); return end      
         -- Debug
         if a1 == "debug" then
             if a2 == "on"  then QHV.DebugMode = true;  writeLine("QuickHeal: Debug mode enabled", 0, 1, 0); return end
