@@ -81,6 +81,8 @@ Toggle with `/qh toggle`.
 | `/qh hot max` | Max rank Renew  |
 | `/qh hot spam` | Max rank Renew even if full HP |
 | `/qh mt heal` | Optimal direct heal on MT only |
+| `/qh poh` | Prayer of Healing |
+| `/qh poh max` | Max rank Prayer of Healing |
 
 ---
 
